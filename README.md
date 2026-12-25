@@ -3,51 +3,55 @@
 
   # Barangay Tugtug E-System
 
-  A web app for requesting barangay documents online and tracking them by reference number.
+  A web app for requesting barangay documents, filing blotter reports, and tracking both by reference number.
 </div>
 
 ## About
 
-Barangay Tugtug E-System is a web-based system for Barangay Tugtug, San Jose, Batangas. Residents can request clearances and certificates online, then check progress without visiting the Barangay Hall. Barangay staff manage those requests from one page instead of searching through paper records.
+Barangay Tugtug E-System is a web-based system for Barangay Tugtug, San Jose, Batangas. Residents can request documents and file blotter reports online, then check progress without visiting the Barangay Hall. Barangay staff manage requests, hearings, and case records in one place instead of searching through paper files.
+
+> The latest version is on the [`Final-Touch`](https://github.com/Matteo172/Barangay-E-System/tree/Final-Touch) branch. This README describes that version.
 
 ## Features
 
 **Residents**
 
 - Request a business clearance, barangay clearance, or certification (30 types)
-- Receive a reference number for each request, such as `DOC-2026-1234`
-- Track a request's status and the amount to pay
-- Read about the barangay and its services
+- File a blotter report
+- Receive a reference number, such as `DOC-2026-1234` for documents or `BRGY-2026-1234` for blotters
+- Track a request's status, the amount to pay, and any blotter hearing schedules
 
 **Barangay staff**
 
 - Log in with an email and password
-- View document requests with totals for each status
+- See the latest requests and a calendar of upcoming hearings on the dashboard
 - Search records, and filter them by status or date
-- Update a request's status and record its release date
-- Print the records page
+- Update document requests and record their release dates
+- Schedule up to three hearings for each blotter case and record the outcomes
+- Print document and blotter records
+- View charts of document requests by type and blotter cases by month
 
-Each document request moves through four statuses: **Pending → Processing → Ready → Released**.
+**Request statuses**
+
+- Documents: Pending → Processing → Ready → Released
+- Blotters: Pending → Scheduled → Resolved or Escalated
+
+A blotter case is escalated automatically if the third hearing ends without a resolution.
 
 ## Project status
 
-This project is still in development.
+This project is still in development. These parts are not finished:
 
-| Module | Status |
-| --- | --- |
-| Document requests and tracking | Implemented |
-| Staff login form | Implemented; staff pages do not check the login session yet |
-| Blotter reports | Form and page design only; reports are not saved yet |
-| Dashboard | Calendar implemented; request summaries in progress |
-| Contacts page | Not yet added |
-
-Do not use it with real resident data until access control is complete.
+- Staff pages do not check the login session yet. Do not use the system with real resident data until they do.
+- The Contacts page has not been added.
+- `Hearings.html` is empty. The **Hearings** button on the Blotter page lists scheduled cases instead.
 
 ## Built with
 
 - HTML, CSS, and JavaScript
 - PHP 8 or later, with PDO
 - MySQL or MariaDB
+- [Chart.js](https://www.chartjs.org/), loaded from a CDN, for the analytics charts
 
 ## Getting started
 
@@ -56,7 +60,7 @@ Do not use it with real resident data until access control is complete.
 Install [XAMPP](https://www.apachefriends.org/) or another Apache, PHP, and MySQL setup. Then clone the project into your web root, which is `htdocs` in XAMPP:
 
 ```bash
-git clone https://github.com/Matteo172/Barangay-E-System.git
+git clone -b Final-Touch https://github.com/Matteo172/Barangay-E-System.git
 ```
 
 ### 2. Set up the database
@@ -72,10 +76,12 @@ The repository does not include an SQL file yet, so the tables must be created b
 | `documents` | `document_ID`, `document_type`, `price` |
 | `document_request` | `request_ID`, `document_refnumber`, `resident_ID`, `document_ID`, `contact`, `document_purpose`, `date`, `status`, `date_released`, `age`, `length_stay_years`, `length_stay_months`, `quantity` |
 | `document_reference_number` | `document_refnumber`, `request_ID` |
-| `blotter` | `blotter_ID`, `name`, `complainant_name`, `incident_date`, `status`, `complaint_details` |
-| `blotter_reference_number` | `blotter_refnumber`, `blotter_ID` |
+| `blotter` | `blotter_id`, `reference_number`, `full_name`, `age`, `civil_status`, `address`, `occupation`, `petsa` (incident date), `oras` (incident time), `complaint_against`, `complaint_type`, `complaint_details`, `submitted_at`, `status` |
+| `blotter_details` | `detail_id`, `blotter_refnumber`, `blotter_id`, `resolution_notes`, `resolved_at`, `presiding_kagawad`, `secretary_name`, `created_at`, `updated_at`, plus the hearing columns below |
+| `blotter_reference_number` | `blotter_refnumber`, `detail_id` |
 
-- `users.id`, `resident_ID`, and `request_ID` must be auto-incrementing primary keys.
+- `blotter_details` also needs `schedule_date_N`, `schedule_time_N`, `schedule_details_N`, and `schedule_outcome_N`, where `N` is 1, 2, and 3.
+- `users.id`, `resident_ID`, `request_ID`, `blotter_id`, and `detail_id` must be auto-incrementing primary keys.
 - `documents` needs one row for each certificate, with IDs 1 to 30 matching the options in `residentform.html`.
 
 ### 3. Check the connection settings
@@ -96,6 +102,8 @@ Then add a row to `users` with your email, that hash as `password_hash`, a role 
 
 Go to <http://localhost/Barangay-E-System/welcomepage.html>.
 
+On Linux, file names are case-sensitive. Rename `Javascript/blotter.js` to `Blotter.js` and `photos/Home.png` to `home.png`, or the Blotter page and the Home icon will not load.
+
 ## Project structure
 
 ```text
@@ -103,6 +111,6 @@ Barangay-E-System/
 ├── *.html         Pages (start at welcomepage.html)
 ├── cssfile/       Stylesheet for each page
 ├── Javascript/    Page scripts
-├── php/           Login, document request, and tracking endpoints
+├── php/           Login, document, blotter, analytics, and tracking endpoints
 └── photos/        Logo, icons, and backgrounds
 ```
